@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>局域网聊天</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 80vh;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background-color: #0084ff;
+            color: white;
+            padding: 20px;
+            border-radius: 10px 10px 0 0;
+            text-align: center;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+
+        .message.others {
+            background-color: #f0f0f0;
+            align-self: flex-start;
+        }
+
+        .message.mine {
+            background-color: #0084ff;
+            color: white;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+
+        .message-time {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        #message-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        #send-button {
+            padding: 12px 20px;
+            background-color: #0084ff;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        #send-button:hover {
+            background-color: #0066cc;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 600px) {
+            .chat-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>局域网聊天</h1>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+            <!-- 消息将在这里显示 -->
+        </div>
+        <div class="chat-input-container">
+            <input type="text" id="message-input" placeholder="输入消息..." autocomplete="off">
+            <button id="send-button">发送</button>
+        </div>
+    </div>
+
+    <!-- 引入Socket.io客户端库 -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // 连接到服务器
+        const socket = io();
+        
+        const chatMessages = document.getElementById('chat-messages');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        
+        // 显示消息
+        function displayMessage(message, isMine = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isMine ? 'mine' : 'others'}`;
+            messageDiv.innerHTML = `
+                <div>${message.content}</div>
+                <div class="message-time">${message.timestamp}</div>
+            `;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // 接收历史消息
+        socket.on('history', (historyMessages) => {
+            chatMessages.innerHTML = '';
+            historyMessages.forEach(message => {
+                const isMine = message.clientId === socket.id;
+                displayMessage(message, isMine);
+            });
+        });
+        
+        // 接收新消息
+        socket.on('message', (message) => {
+            const isMine = message.clientId === socket.id;
+            displayMessage(message, isMine);
+        });
+        
+        // 发送消息
+        function sendMessage() {
+            const content = messageInput.value.trim();
+            if (content) {
+                socket.emit('message', { content });
+                messageInput.value = '';
+            }
+        }
+        
+        // 点击发送按钮
+        sendButton.addEventListener('click', sendMessage);
+        
+        // 按Enter键发送
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
