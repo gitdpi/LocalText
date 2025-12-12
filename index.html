@@ -39,7 +39,7 @@
             border-radius: 10px 10px 0 0;
             text-align: center;
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
             gap: 20px;
         }
@@ -47,6 +47,22 @@
         .chat-header h1 {
             margin: 0;
             font-size: 24px;
+            flex: 1;
+        }
+        
+        #jump-button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 18px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        #jump-button:hover {
+            background-color: #45a049;
         }
 
         .chat-messages {
@@ -178,6 +194,7 @@
         <div class="chat-header">
             <h1>局域网聊天</h1>
             <button id="clear-button">清空所有消息</button>
+            <button id="jump-button" style="display: none;">跳转</button>
         </div>
         <div class="chat-messages" id="chat-messages">
             <!-- 消息将在这里显示 -->
@@ -191,12 +208,40 @@
     <!-- 引入Socket.io客户端库 -->
     <script src="/socket.io/socket.io.js"></script>
     <script>
+        // 配置跳转按钮
+        const jumpButtonConfig = {
+            show: true,           // 是否显示按钮
+            name: "文件共享",      // 按钮名称
+            url: "http://192.168.5.7:1234",  // 跳转URL
+            openInNewTab: true    // 是否在新标签页打开
+        };
+        
         // 连接到服务器
         const socket = io();
         
         const chatMessages = document.getElementById('chat-messages');
         const messageInput = document.getElementById('message-input');
         const sendButton = document.getElementById('send-button');
+        const jumpButton = document.getElementById('jump-button');
+        
+        // 初始化跳转按钮
+        function initJumpButton() {
+            if (jumpButtonConfig.show) {
+                jumpButton.textContent = jumpButtonConfig.name;
+                jumpButton.style.display = 'inline-block';
+                
+                jumpButton.addEventListener('click', () => {
+                    if (jumpButtonConfig.openInNewTab) {
+                        window.open(jumpButtonConfig.url, '_blank');
+                    } else {
+                        window.location.href = jumpButtonConfig.url;
+                    }
+                });
+            }
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initJumpButton);
         
         // 显示消息
         function displayMessage(message, isMine = false) {
