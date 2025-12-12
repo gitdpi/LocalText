@@ -38,6 +38,15 @@
             padding: 20px;
             border-radius: 10px 10px 0 0;
             text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .chat-header h1 {
+            margin: 0;
+            font-size: 24px;
         }
 
         .chat-messages {
@@ -74,10 +83,57 @@
             text-align: right;
         }
 
+        .message-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+            justify-content: flex-end;
+        }
+
+        .message-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0.6;
+            transition: opacity 0.3s;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        .message-btn:hover {
+            opacity: 1;
+        }
+
+        .copy-btn {
+            color: #0084ff;
+        }
+
+        .delete-btn {
+            color: #ff4d4f;
+        }
+
         .chat-input-container {
             padding: 20px;
             display: flex;
             gap: 10px;
+        }
+
+
+
+        #clear-button {
+            padding: 8px 15px;
+            background-color: #ff4d4f;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        #clear-button:hover {
+            background-color: #cc3737;
         }
 
         #message-input {
@@ -121,6 +177,7 @@
     <div class="chat-container">
         <div class="chat-header">
             <h1>局域网聊天</h1>
+            <button id="clear-button">清空所有消息</button>
         </div>
         <div class="chat-messages" id="chat-messages">
             <!-- 消息将在这里显示 -->
@@ -145,12 +202,140 @@
         function displayMessage(message, isMine = false) {
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${isMine ? 'mine' : 'others'}`;
+            messageDiv.dataset.messageId = message.id;
+            
+            const messageContent = document.createElement('div');
+            messageContent.textContent = message.content;
+            
+            const messageTime = document.createElement('div');
+            messageTime.className = 'message-time';
+            messageTime.textContent = message.timestamp;
+            
+            // 只有自己的消息才显示删除按钮
+            let actionsHTML = '';
+            if (isMine) {
+                actionsHTML = `
+                    <div class="message-actions">
+                        <button class="message-btn copy-btn" onclick="copyMessage('${message.id}')">复制</button>
+                        <button class="message-btn delete-btn" onclick="deleteMessage('${message.id}')">删除</button>
+                    </div>
+                `;
+            } else {
+                actionsHTML = `
+                    <div class="message-actions">
+                        <button class="message-btn copy-btn" onclick="copyMessage('${message.id}')">复制</button>
+                    </div>
+                `;
+            }
+            
             messageDiv.innerHTML = `
                 <div>${message.content}</div>
                 <div class="message-time">${message.timestamp}</div>
+                ${actionsHTML}
             `;
+            
             chatMessages.appendChild(messageDiv);
             chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // 复制消息
+        function copyMessage(messageId) {
+            const messageDiv = document.querySelector(`[data-message-id="${messageId}"]`);
+            if (messageDiv) {
+                const content = messageDiv.querySelector('div:first-child').textContent;
+                
+                // 优先使用现代 Clipboard API
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(content).then(() => {
+                        showCopyNotification();
+                    }).catch(err => {
+                        console.error('Clipboard API 复制失败:', err);
+                        // 失败时回退到传统方法
+                        fallbackCopyTextToClipboard(content);
+                    });
+                } else {
+                    // 不支持 Clipboard API 或非安全上下文，使用传统方法
+                    fallbackCopyTextToClipboard(content);
+                }
+            }
+        }
+        
+        // 传统复制方法（作为后备方案）
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';  // 避免滚动到页面底部
+            textArea.style.left = '-999999px';
+            textArea.style.top = '-999999px';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showCopyNotification();
+                } else {
+                    console.error('传统复制方法失败');
+                }
+            } catch (err) {
+                console.error('复制失败:', err);
+            }
+            
+            document.body.removeChild(textArea);
+        }
+        
+        // 显示复制成功提示
+        function showCopyNotification() {
+            // 创建临时提示元素
+            const notification = document.createElement('div');
+            notification.textContent = '已复制到剪贴板';
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background-color: rgba(0, 0, 0, 0.7);
+                color: white;
+                padding: 10px 15px;
+                border-radius: 5px;
+                font-size: 14px;
+                z-index: 1000;
+                animation: fadeInOut 2s ease;
+            `;
+            
+            // 添加淡入淡出动画
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes fadeInOut {
+                    0% { opacity: 0; transform: translateY(-20px); }
+                    10% { opacity: 1; transform: translateY(0); }
+                    90% { opacity: 1; transform: translateY(0); }
+                    100% { opacity: 0; transform: translateY(-20px); }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            document.body.appendChild(notification);
+            
+            // 2秒后移除提示
+            setTimeout(() => {
+                document.body.removeChild(notification);
+                document.head.removeChild(style);
+            }, 2000);
+        }
+        
+        // 删除消息
+        function deleteMessage(messageId) {
+            if (confirm('确定要删除这条消息吗？')) {
+                socket.emit('deleteMessage', { messageId });
+            }
+        }
+        
+        // 清空所有消息
+        function clearAllMessages() {
+            if (confirm('确定要清空所有消息吗？此操作不可恢复！')) {
+                socket.emit('clearMessages');
+            }
         }
         
         // 接收历史消息
@@ -185,6 +370,23 @@
             if (e.key === 'Enter') {
                 sendMessage();
             }
+        });
+        
+        // 清空所有消息按钮
+        const clearButton = document.getElementById('clear-button');
+        clearButton.addEventListener('click', clearAllMessages);
+        
+        // 接收删除消息事件
+        socket.on('messageDeleted', (data) => {
+            const messageDiv = document.querySelector(`[data-message-id="${data.messageId}"]`);
+            if (messageDiv) {
+                messageDiv.remove();
+            }
+        });
+        
+        // 接收清空消息事件
+        socket.on('messagesCleared', () => {
+            chatMessages.innerHTML = '';
         });
     </script>
 </body>

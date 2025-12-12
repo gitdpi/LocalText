@@ -71,6 +71,30 @@ io.on('connection', (socket) => {
         io.emit('message', newMessage);
     });
     
+    // 删除单条消息
+    socket.on('deleteMessage', (data) => {
+        // 只允许删除自己发送的消息
+        messages = messages.filter(msg => !(msg.id === data.messageId && msg.clientId === socket.id));
+        
+        // 保存到文件
+        saveMessages(messages);
+        
+        // 广播给所有用户
+        io.emit('messageDeleted', { messageId: data.messageId });
+    });
+    
+    // 清空所有消息
+    socket.on('clearMessages', () => {
+        // 清空消息列表
+        messages = [];
+        
+        // 保存到文件
+        saveMessages(messages);
+        
+        // 广播给所有用户
+        io.emit('messagesCleared');
+    });
+    
     // 用户断开连接
     socket.on('disconnect', () => {
         console.log('用户断开连接:', socket.id);
